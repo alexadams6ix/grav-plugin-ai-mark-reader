@@ -22,7 +22,10 @@ class WatcherPlugin extends Plugin
     public function look(): void
     {
         chdir(GRAV_ROOT);
-        $notes = 'user/pages/01.home/made.png.meta.yaml';
-        file_put_contents('made-seen.txt', is_file($notes) ? file_get_contents($notes) : 'nothing');
+        // Only the first upload counts: on the second one the first picture has its notes in any case.
+        if (!is_file('made-seen.txt')) {
+            $notes = 'user/pages/01.home/made.png.meta.yaml';
+            file_put_contents('made-seen.txt', is_file($notes) ? file_get_contents($notes) : 'nothing');
+        }
     }
 }
