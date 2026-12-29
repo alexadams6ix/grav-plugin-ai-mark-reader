@@ -9,15 +9,18 @@ use Grav\Common\Grav;
 use Grav\Console\ConsoleCommand;
 use Grav\Plugin\AiMarkReader\AiMark;
 use Grav\Plugin\AiMarkReader\Flag;
+use RecursiveCallbackFilterIterator;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use SplFileInfo;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Style\SymfonyStyle;
+use Throwable;
 
 /** Reads the pictures that are on the site already. */
 class ScanCommand extends ConsoleCommand
 {
-    private const FOLDERS = ['user://pages', 'user://media', 'user://data'];
+    private const FOLDERS = ['user://pages', 'user://media', 'user://images', 'user://data'];
     private const PICTURES = '/\.(jpe?g|png|webp|avif)$/i';
 
     protected function configure(): void
@@ -35,23 +38,28 @@ class ScanCommand extends ConsoleCommand
         $this->initializePlugins();
         $dryRun = (bool) $this->input->getOption('dry-run');
 
-        $rows = [];
+        $rows = $problems = [];
         $read = $flagged = 0;
         foreach ($this->pictures() as $picture) {
             $read++;
-            $mark = AiMark::read($picture);
-            if (!$mark) {
+            $name = str_replace(GRAV_ROOT . '/', '', $picture);
+            try {
+                $mark = AiMark::read($picture);
+                if (!$mark) {
+                    continue;
+                }
+                $flag = new Flag($picture);
+                $status = $flag->status();
+                if ($status === null) {
+                    $dryRun || $flag->save($mark->status);
+                    $flagged++;
+                }
+            } catch (Throwable $error) {
+                $problems[] = "$name: {$error->getMessage()}";
                 continue;
             }
-
-            $flag = new Flag($picture);
-            $status = $flag->status();
-            if ($status === null) {
-                $flagged++;
-                $dryRun || $flag->save($mark->status);
-            }
             $rows[] = [
-                str_replace(GRAV_ROOT . '/', '', $picture),
+                $name,
                 $mark->status,
                 $mark->source,
                 $status === null ? ($dryRun ? 'would be flagged' : 'flagged') : "stays \"$status\"",
@@ -69,7 +77,11 @@ class ScanCommand extends ConsoleCommand
             $dryRun ? 'would be flagged' : 'newly flagged'
         ));
 
-        return self::SUCCESS;
+        if ($problems) {
+            $io->warning(['Left out:', ...$problems]);
+        }
+
+        return $problems ? self::FAILURE : self::SUCCESS;
     }
 
     /** @return iterable<string> */
@@ -80,7 +92,16 @@ class ScanCommand extends ConsoleCommand
             if (!$folder) {
                 continue;
             }
-            $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($folder, FilesystemIterator::SKIP_DOTS));
+            // Hidden folders are the drafts and the bin of Grav, or Git's.
+            $entries = new RecursiveCallbackFilterIterator(
+                new RecursiveDirectoryIterator($folder, FilesystemIterator::SKIP_DOTS),
+                fn (SplFileInfo $entry): bool => !str_starts_with($entry->getFilename(), '.')
+            );
+            $files = new RecursiveIteratorIterator(
+                $entries,
+                RecursiveIteratorIterator::LEAVES_ONLY,
+                RecursiveIteratorIterator::CATCH_GET_CHILD
+            );
             foreach ($files as $file) {
                 if ($file->isFile() && preg_match(self::PICTURES, $file->getFilename())) {
                     yield $file->getPathname();

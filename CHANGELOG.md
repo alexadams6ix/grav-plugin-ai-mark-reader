@@ -1,5 +1,5 @@
 # v1.0.0
-## 12/26/2026
+## 2026-12-31
 
 1. [](#new)
     * Reads Content Credentials, IPTC photo metadata, the notes of Stable Diffusion programs and the AIGC label from uploaded pictures and sets their `ai_status`

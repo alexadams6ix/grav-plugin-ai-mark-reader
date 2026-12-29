@@ -26,8 +26,9 @@ You need Grav 2.0 and PHP 8.3 or newer.
 bin/gpm install ai-mark-reader
 ```
 
-There is nothing to set up. From now on it looks at every picture that comes in through Admin2 or the API, for pages,
-site media and Flex objects.
+There is nothing to set up. From now on it looks at every picture that is added to a page, to the site's media or to a
+Flex object, in Admin2 or through the API plugin. Pictures that come in through a file field of a form or a blueprint tell
+plugins nothing: the scan finds those that are kept under `user/`.
 
 For the pictures that are on your site already:
 
@@ -42,20 +43,21 @@ bin/plugin ai-mark-reader scan             # sets the status
  user/pages/02.blog/harbour.jpg     altered     IPTC photo metadata   stays "none"
 ```
 
-A status that is already there is never changed, and neither is any other text in the `.meta.yaml`.
+A status that is already there is never changed, and the rest of the `.meta.yaml` stays as it is. That also counts when you
+replace a picture by another one of the same name: Grav keeps the notes of the old one, so look at its status then.
 
 ## Use it in a template
 
 ```twig
 {% set image = page.media['fox.png'] %}
 <figure>
-  {{ image.html('A fox in the snow') }}
+  {{ image.html('', 'A fox in the snow') }}
   {% if image.ai_status == 'generated' %}<figcaption>Made with AI</figcaption>{% endif %}
 </figure>
 ```
 
-With AI Label installed, `{{ image|ai_label_text }}` gives you the wording in the visitor's language, and the status
-stands in the picture's metadata window in Admin2, where you can change it.
+With AI Label installed, `{{ image|ai_label_text }}` gives you the wording in the visitor's language, and for pages and site
+media the status stands in the picture's metadata window in Admin2, where you can change it.
 
 AI Label 1.0.0 needs [this fix](https://github.com/trilbymedia/grav-plugin-ai-label/issues/1) before it draws labels onto
 pictures on Grav 2.2.13 and newer.

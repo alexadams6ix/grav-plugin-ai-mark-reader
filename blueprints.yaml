@@ -4,7 +4,7 @@ type: plugin
 version: 1.0.0
 testing: false
 description: Reads the AI mark inside uploaded pictures (Content Credentials, IPTC, Stable Diffusion, AIGC) and sets the status that the AI Label plugin shows
-icon: search
+icon: certificate
 author:
   name: imagera.ai Team
   email: support@imagera.ai
