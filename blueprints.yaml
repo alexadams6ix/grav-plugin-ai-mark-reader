@@ -12,7 +12,7 @@ author:
 homepage: https://github.com/alexadams6ix/grav-plugin-ai-mark-reader
 keywords: grav, plugin, ai, image, media, c2pa, content credentials, iptc, metadata
 bugs: https://github.com/alexadams6ix/grav-plugin-ai-mark-reader/issues
-docs: https://platform.imagera.ai/docs/integrations#grav
+docs: https://github.com/alexadams6ix/grav-plugin-ai-mark-reader/blob/main/README.md
 license: MIT
 compatibility:
   grav: ['2.0']
